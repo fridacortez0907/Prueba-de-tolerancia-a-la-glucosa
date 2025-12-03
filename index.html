@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Datos por grupo - Prueba de tolerancia a la glucosa</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  body {
+    font-family: Georgia, 'Times New Roman', Times, serif;
+    margin: 20px;
+    background: #f4f7fa;
+    color: #333;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 25px 30px 40px;
+    border-radius: 10px;
+    box-shadow: 0px 6px 16px rgba(0, 0, 0, 0.08);
+  }
+  /* Texto "Datos por grupo" centrado con color #2c3e50 */
+  .page-title {
+    font-weight: 600;  /* <-- Cambio: negritas agregadas */
+    font-size: 1.5rem;
+    text-align: center;
+    margin-bottom: 24px;
+    color: #2c3e50;
+  }
+  
+  /* Contenedor de pestañas */
+  .tab {
+    overflow: hidden;
+    border-bottom: 3px solid #2980b9;
+    max-width: 900px;
+    margin: 0 auto 20px auto;
+    border-radius: 8px 8px 0 0;
+    background: #ecf0f1;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  /* Botones de pestañas */
+  .tab button {
+    background-color: #ecf0f1;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    padding: 12px 25px;
+    transition: background-color 0.3s ease, color 0.3s ease;
+    font-size: 14px;
+    font-weight: 600;
+    color: #34495e;
+    border-radius: 8px 8px 0 0;
+    font-family: Georgia, 'Times New Roman', Times, serif;
+  }
+  .tab button:hover {
+    background-color: #d0dde9;
+    color: #1c3f6a;
+  }
+  .tab button.active {
+    background-color: #2980b9;
+    color: white;
+    box-shadow: 0 3px 6px rgba(41, 128, 185, 0.6);
+  }
+
+  /* Contenido pestañas */
+  .tabcontent {
+    max-width: 900px;
+    background: white;
+    padding: 15px 30px 30px;
+    border-radius: 0 0 10px 10px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.07);
+    margin: 0 auto;
+    min-height: 470px;
+    display: none;
+  }
+  /* Mostrar la pestaña activa */
+  .tabcontent.active {
+    display: block;
+  }
+  /* Títulos y subtítulos en color #2c3e50 */
+  .chart-title {
+    font-size: 1.5rem;
+    font-weight: 600;  /* <-- Cambio: negritas agregadas */
+    color: #2c3e50;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .chart-subtitle {
+    font-size: 1rem;
+    color: #2c3e50;
+    font-weight: 400;
+    font-style: italic;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  canvas {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    height: 400px !important;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="page-title">Datos por grupo</div>
+
+  <div class="tab" role="tablist" aria-label="Grupos de prueba">
+    <button class="tablinks active" onclick="openGroup(event, 'Letrozol')" role="tab" aria-selected="true" id="tab-letrozol">Letrozol</button>
+    <button class="tablinks" onclick="openGroup(event, 'HFDLET')" role="tab" aria-selected="false" id="tab-hfdlet">HFD + LET</button>
+    <button class="tablinks" onclick="openGroup(event, 'Control')" role="tab" aria-selected="false" id="tab-control">Control</button>
+    <button class="tablinks" onclick="openGroup(event, 'HFD')" role="tab" aria-selected="false" id="tab-hfd">HFD</button>
+  </div>
+
+  <div id="Letrozol" class="tabcontent active" role="tabpanel" aria-labelledby="tab-letrozol">
+    <div class="chart-title">Prueba de tolerancia a la glucosa</div>
+    <div class="chart-subtitle">Letrozol</div>
+    <canvas id="chartLetrozol"></canvas>
+  </div>
+
+  <div id="HFDLET" class="tabcontent" role="tabpanel" aria-labelledby="tab-hfdlet">
+    <div class="chart-title">Prueba de tolerancia a la glucosa</div>
+    <div class="chart-subtitle">HFD + LET</div>
+    <canvas id="chartHFDLET"></canvas>
+  </div>
+
+  <div id="Control" class="tabcontent" role="tabpanel" aria-labelledby="tab-control">
+    <div class="chart-title">Prueba de tolerancia a la glucosa</div>
+    <div class="chart-subtitle">Control</div>
+    <canvas id="chartControl"></canvas>
+  </div>
+
+  <div id="HFD" class="tabcontent" role="tabpanel" aria-labelledby="tab-hfd">
+    <div class="chart-title">Prueba de tolerancia a la glucosa</div>
+    <div class="chart-subtitle">HFD</div>
+    <canvas id="chartHFD"></canvas>
+  </div>
+</div>
+
+<script>
+  let charts = {};
+
+  const labels = ["T0", "T15", "T30", "T60", "T90", "T120"];
+
+  function getColor(index) {
+    const palette = [
+      "#007bff", "#6610f2", "#17a2b8", "#28a745", "#fd7e14",
+      "#dc3545", "#6f42c1", "#20c997", "#e83e8c", "#343a40"
+    ];
+    return palette[index % palette.length];
+  }
+
+  const dataLetrozol = [
+    {id: 21, values: [109, 348, 281, 244, 161, 146]},
+    {id: 17, values: [103, 361, 360, 264, 196, 143]},
+    {id: 20, values: [132, 318, 320, 218, 180, 148]},
+    {id: 22, values: [113, 221, 395, 247, 181, 148]},
+    {id: 18, values: [116, 292, 370, 282, 190, 166]}
+  ];
+
+  const dataHFDLET = [
+    {id: 29, values: [120, 418, 459, 433, 328, 258]},
+    {id: 28, values: [142, 321, 414, 491, 381, 243]},
+    {id: 27, values: [114, 467, 553, 489, 383, 256]},
+    {id: 26, values: [103, 477, 547, 460, 294, 196]},
+    {id: 30, values: [127, 444, 447, 362, 297, 223]},
+    {id: 25, values: [115, 363, 468, 459, 364, 245]},
+    {id: 23, values: [133, 465, 486, 406, 336, 206]},
+    {id: 24, values: [121, 411, 459, 494, 395, 302]}
+  ];
+
+  const dataControl = [
+    {id: 4, values: [123, 205, 287, 244, 221, 149]},
+    {id: 8, values: [97, 166, 266, 228, 194, 141]},
+    {id: 1, values: [134, 183, 289, 176, 133, 134]},
+    {id: 2, values: [116, 184, 331, 248, 177, 136]},
+    {id: 3, values: [100, 146, 119, null, null, null]},
+    {id: 5, values: [106, 234, null, null, null, null]},
+    {id: 6, values: [112, 317, 379, 343, 238, 147]},
+    {id: 7, values: [106, 600, 354, 239, 163, 121]},
+  ];
+
+  const dataHFD = [
+    {id: 10, values: [135, 548, 573, 470, 329, 139]},
+    {id: 11, values: [125, 236, 493, 380, 297, 218]},
+    {id: 12, values: [114, 317, 521, 489, 382, 185]},
+    {id: 13, values: [112, 475, 426, 468, 364, 211]},
+    {id: 16, values: [136, 467, 600, 582, 487, 289]},
+    {id: 9, values: [120, 327, 380, 322, 206, 160]},
+    {id: 15, values: [127, 318, 374, 321, 219, 141]},
+    {id: 14, values: [135, 328, 341, 238, 189, 156]}
+  ];
+
+  function createDatasets(groupData) {
+    return groupData.map((entry, i) => ({
+      label: `ID ${entry.id}`,
+      data: entry.values,
+      borderColor: getColor(i),
+      backgroundColor: getColor(i) + "88",
+      fill: false,
+      borderWidth: 2,
+      tension: 0.3,
+      spanGaps: true,
+      pointRadius: 4,
+      pointHoverRadius: 7,
+      pointBackgroundColor: getColor(i),
+    }));
+  }
+
+  function createChartConfig(datasets) {
+    return {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: datasets,
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: {
+              font: {size: 12, family: 'Georgia, "Times New Roman", Times, serif'},
+              color: '#333',
+              boxWidth: 12,
+              boxHeight: 12,
+              padding: 10,  // <-- Cambio: más espacio entre elementos de la leyenda
+            }
+          },
+          tooltip: {mode: 'nearest', intersect: false}
+        },
+        interaction: {
+          mode: 'nearest',
+          axis: 'x',
+          intersect: false
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 600,
+            grid: {color: '#e0e4e8'},
+            ticks: {color: '#333', font: {size: 11, family: 'Georgia, "Times New Roman", Times, serif'}},
+          },
+          x: {
+            grid: {color: '#e0e4e8'},
+            ticks: {color: '#333', font: {size: 11, family: 'Georgia, "Times New Roman", Times, serif'}, maxRotation: 0, minRotation: 0},
+          }
+        }
+      }
+    };
+  }
+
+  function renderChart(id, data) {
+    if (charts[id]) {
+      charts[id].destroy();
+    }
+    const ctx = document.getElementById(id).getContext('2d');
+    charts[id] = new Chart(ctx, createChartConfig(createDatasets(data)));
+  }
+
+  function openGroup(evt, groupName) {
+    const tabcontents = document.querySelectorAll(".tabcontent");
+    tabcontents.forEach(tc => tc.classList.remove("active"));
+
+    const tablinks = document.querySelectorAll(".tablinks");
+    tablinks.forEach(tl => {
+      tl.classList.remove("active");
+      tl.setAttribute("aria-selected", "false");
+    });
+
+    document.getElementById(groupName).classList.add("active");
+    evt.currentTarget.classList.add("active");
+    evt.currentTarget.setAttribute("aria-selected", "true");
+
+    switch(groupName) {
+      case 'Letrozol':
+        renderChart('chartLetrozol', dataLetrozol);
+        break;
+      case 'HFDLET':
+        renderChart('chartHFDLET', dataHFDLET);
+        break;
+      case 'Control':
+        renderChart('chartControl', dataControl);
+        break;
+      case 'HFD':
+        renderChart('chartHFD', dataHFD);
+        break;
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    renderChart('chartLetrozol', dataLetrozol);
+  });
+</script>
+
+</body>
+</html>
